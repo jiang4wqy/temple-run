@@ -18,6 +18,8 @@ export function createTrack(scene, opts = {}) {
   const pillarGeo = new THREE.BoxGeometry(0.8, 4.2, 0.8);
   const wallGeo = new THREE.BoxGeometry(0.6, 4, SEG_LEN);
   const groundGeo = new THREE.BoxGeometry(CORRIDOR_HALF * 2 + 1, 0.1, SEG_LEN + 2);
+  const blockWallGeo = new THREE.BoxGeometry(CORRIDOR_HALF * 2 + 1, 4, 0.8); // 封墙(尺寸恒定,共享避免每段泄漏)
+  const torchGeo = new THREE.SphereGeometry(0.35, 10, 10);
   // 障碍/金币网格统一走底部 makeItemMesh(once 单例),此处只声明段装饰所需 geo/mat
 
   let segMap = new Map(); // index -> { index, dir, start, turn, group, items:[], coins/obstacles colliders source }
@@ -72,12 +74,12 @@ export function createTrack(scene, opts = {}) {
     // 转弯段:末端封墙 + 路口火把
     if (turn !== 'straight') {
       const wpos = localToWorld(start, dir, SEG_LEN + 1.5, 0);
-      const bw = new THREE.Mesh(new THREE.BoxGeometry(CORRIDOR_HALF * 2 + 1, 4, 0.8), blockWallMat);
+      const bw = new THREE.Mesh(blockWallGeo, blockWallMat);
       bw.position.set(wpos.x, 2, wpos.z); bw.rotation.y = yaw; group.add(bw);
       items.push({ type: 'wall', dir, cx: wpos.x, cz: wpos.z, yCenter: 2, half: { along: 0.5, lat: CORRIDOR_HALF + 0.5, y: 2 }, mesh: bw });
 
       const cpos = localToWorld(start, dir, SEG_LEN - 2, 0);
-      const torch = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), torchMat);
+      const torch = new THREE.Mesh(torchGeo, torchMat);
       torch.position.set(cpos.x, 3.2, cpos.z); group.add(torch);
       const light = new THREE.PointLight(0xff7733, 6, 20, 2);
       light.position.set(cpos.x, 3.2, cpos.z); group.add(light);
