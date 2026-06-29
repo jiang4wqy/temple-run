@@ -60,3 +60,73 @@ test('obstacles never block all three lanes at the same zOffset', () => {
     }
   }
 });
+
+import {
+  SEG_LEN, TURN_ZONE,
+  headingToVec, rightOf, applyTurn, yawForDir,
+  localToWorld, worldHalfExtents, makeBox, generateSegment,
+} from '../src/util.js';
+
+test('headingToVec maps 4 cardinal dirs and wraps', () => {
+  assert.deepEqual(headingToVec(0), { x: 0, z: -1 });
+  assert.deepEqual(headingToVec(1), { x: 1, z: 0 });
+  assert.deepEqual(headingToVec(2), { x: 0, z: 1 });
+  assert.deepEqual(headingToVec(3), { x: -1, z: 0 });
+  assert.deepEqual(headingToVec(4), { x: 0, z: -1 });
+});
+
+test('applyTurn rotates right/left/straight', () => {
+  assert.equal(applyTurn(0, 'right'), 1);
+  assert.equal(applyTurn(0, 'left'), 3);
+  assert.equal(applyTurn(3, 'right'), 0);
+  assert.equal(applyTurn(1, 'left'), 0);
+  assert.equal(applyTurn(2, 'straight'), 2);
+  assert.equal(rightOf(3), 0);
+});
+
+test('localToWorld places points along heading + right offset', () => {
+  // facing North (-Z) from origin, 10 forward, no lateral
+  assert.deepEqual(localToWorld({ x: 0, z: 0 }, 0, 10, 0), { x: 0, z: -10 });
+  // facing North, lateral +2 (to the right = +X)
+  assert.deepEqual(localToWorld({ x: 0, z: 0 }, 0, 10, 2), { x: 2, z: -10 });
+  // facing East (+X) from (5,5), 10 forward, lateral +2 (right of East = +Z/South)
+  assert.deepEqual(localToWorld({ x: 5, z: 5 }, 1, 10, 2), { x: 15, z: 7 });
+});
+
+test('worldHalfExtents swaps axes by heading', () => {
+  assert.deepEqual(worldHalfExtents(0, 0.4, 0.5), { hx: 0.5, hz: 0.4 }); // N/S
+  assert.deepEqual(worldHalfExtents(2, 0.4, 0.5), { hx: 0.5, hz: 0.4 });
+  assert.deepEqual(worldHalfExtents(1, 0.4, 0.5), { hx: 0.4, hz: 0.5 }); // E/W
+  assert.deepEqual(worldHalfExtents(3, 0.4, 0.5), { hx: 0.4, hz: 0.5 });
+});
+
+test('makeBox builds a valid AABB', () => {
+  const b = makeBox(2, -10, 0, 1, 0.5, 0.4);
+  assert.deepEqual(b, { minX: 1.5, maxX: 2.5, minY: 0, maxY: 1, minZ: -10.4, maxZ: -9.6 });
+});
+
+test('generateSegment is deterministic and respects warmup/turn cadence', () => {
+  assert.equal(JSON.stringify(generateSegment(9)), JSON.stringify(generateSegment(9)));
+  assert.equal(generateSegment(0).turn, 'straight');
+  assert.deepEqual(generateSegment(1).items, []);
+  assert.notEqual(generateSegment(3).turn, 'straight'); // index%3===0 after warmup turns
+  assert.equal(generateSegment(4).turn, 'straight');
+});
+
+test('generated items are valid and turn segments keep the turn zone clear', () => {
+  for (let i = 2; i < 90; i++) {
+    const seg = generateSegment(i);
+    const limit = seg.turn === 'straight' ? SEG_LEN : SEG_LEN - TURN_ZONE - 4;
+    const byF = new Map();
+    for (const it of seg.items) {
+      assert.ok([-1, 0, 1].includes(it.lane));
+      assert.ok(it.fwd >= 0 && it.fwd < SEG_LEN);
+      assert.ok(it.fwd <= limit, `seg ${i} item fwd ${it.fwd} > ${limit}`);
+      assert.ok(['jump', 'slide', 'coin'].includes(it.type));
+      if (it.type !== 'coin') {
+        const s = byF.get(it.fwd) || new Set(); s.add(it.lane); byF.set(it.fwd, s);
+      }
+    }
+    for (const [, lanes] of byF) assert.ok(lanes.size < 3, `seg ${i} blocks all lanes`);
+  }
+});

@@ -55,3 +55,59 @@ export function generateChunk(index) {
   }
   return { index, items };
 }
+
+// ---- v2: 朝向 / 段 / 坐标变换 ----
+export const SEG_LEN = 60;
+export const TURN_ZONE = 14;
+export const SPAWN_AHEAD = 4;
+export const RECYCLE_BEHIND = 2;
+
+const DIRS = [
+  { x: 0, z: -1 }, // 0 N
+  { x: 1, z: 0 },  // 1 E
+  { x: 0, z: 1 },  // 2 S
+  { x: -1, z: 0 }, // 3 W
+];
+const YAWS = [0, -Math.PI / 2, Math.PI, Math.PI / 2]; // 模型/网格绕Y,使其"前"对齐朝向
+
+export function headingToVec(dir) { const d = DIRS[((dir % 4) + 4) % 4]; return { x: d.x, z: d.z }; }
+export function rightOf(dir) { return ((dir % 4) + 4 + 1) % 4; }
+export function yawForDir(dir) { return YAWS[((dir % 4) + 4) % 4]; }
+export function applyTurn(dir, turn) {
+  if (turn === 'left') return ((dir % 4) + 4 + 3) % 4;
+  if (turn === 'right') return ((dir % 4) + 4 + 1) % 4;
+  return ((dir % 4) + 4) % 4;
+}
+
+export function localToWorld(start, dir, fwd, lat) {
+  const f = headingToVec(dir);
+  const r = headingToVec(rightOf(dir));
+  return { x: start.x + f.x * fwd + r.x * lat, z: start.z + f.z * fwd + r.z * lat };
+}
+
+export function worldHalfExtents(dir, alongHalf, latHalf) {
+  const ns = (((dir % 4) + 4) % 4) % 2 === 0; // N/S => forward along Z
+  return ns ? { hx: latHalf, hz: alongHalf } : { hx: alongHalf, hz: latHalf };
+}
+
+export function makeBox(cx, cz, yMin, yMax, hx, hz) {
+  return { minX: cx - hx, maxX: cx + hx, minY: yMin, maxY: yMax, minZ: cz - hz, maxZ: cz + hz };
+}
+
+export function generateSegment(index) {
+  if (index < 2) return { index, turn: 'straight', items: [] };
+  const rng = mulberry32((index * 2654435761) >>> 0);
+  const turn = (index % 3 === 0) ? (rng() < 0.5 ? 'left' : 'right') : 'straight';
+  const items = [];
+  const limit = turn === 'straight' ? SEG_LEN - 4 : SEG_LEN - TURN_ZONE - 4;
+  for (let fwd = 10; fwd <= limit; fwd += 10) {
+    if (rng() < 0.3) continue;
+    const blockCount = rng() < 0.7 ? 1 : 2;
+    const lanes = [-1, 0, 1];
+    for (let i = lanes.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [lanes[i], lanes[j]] = [lanes[j], lanes[i]]; }
+    for (const lane of lanes.slice(0, blockCount)) items.push({ type: rng() < 0.5 ? 'jump' : 'slide', lane, fwd });
+    const free = lanes.slice(blockCount);
+    if (free.length && rng() < 0.8) { const lane = free[Math.floor(rng() * free.length)]; for (let k = 0; k < 3; k++) items.push({ type: 'coin', lane, fwd: fwd - 2 + k }); }
+  }
+  return { index, turn, items };
+}
