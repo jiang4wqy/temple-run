@@ -1,31 +1,28 @@
-# 神庙逃亡 Lite（真 3D · 可换脸）
+# 神庙逃亡 Lite（真 3D · 可换脸 · 第一/三人称 · 真路口转弯）
 
-浏览器里的 Three.js 三跑道无尽跑酷。角色的脸可以换成你上传的任意图片。
+浏览器里的 Three.js 神庙逃亡式无尽跑酷。可换脸、可切视角、有 90° 真路口转弯。
 
 ## 运行
 
-因为用了 ES Module + importmap，必须经本地服务器打开（不能直接双击 html）：
+ES Module + importmap，需经本地服务器（不能直接双击 html），且需联网（Three.js 走 CDN）：
 
 ```bash
-# 任选其一，在项目根目录执行
-npx serve .
-# 或
-python -m http.server 8000
+npx serve .            # 或  python -m http.server 8000
 ```
 
-然后浏览器访问提示的地址（如 http://localhost:8000 ）。需要联网（Three.js 从 CDN 加载）。
+浏览器打开提示地址（如 http://localhost:8000 ）。
 
 ## 玩法
 
-- ← → / A D：左右切道
-- ↑ / W / 空格：跳（越过矮障碍）
-- ↓ / S：下滑（钻过限高杆）
-- 手机：屏幕滑动，或用底部圆形按钮
-- 撞到障碍即结束；吃金币 + 跑得越远分数越高，本机记录最高分。
+- ← → / A D：切道；**到路口按提示方向 = 转弯**（漏转会撞墙结束）
+- ↑ / W / 空格：跳（越过矮障碍）；↓ / S：下滑（钻过限高杆）
+- **V / 屏幕 👁：切换第一 / 第三人称**
+- 手机：屏幕滑动，或用底部按钮
+- 撞障碍 / 撞墙结束；金币 + 距离计分，记录最高分。
 
 ## 换脸
 
-菜单或结束页点「上传我的脸 / 换张脸」，选一张图片即可贴到角色脸上，自动记住（存在浏览器 localStorage）。跑动时角色正脸朝向镜头，能直接看到你的脸。
+菜单或结束页「上传我的脸 / 换张脸」选图即贴脸，自动记住（localStorage）。第三人称头部前后两面都显示你的脸；第一人称为沉浸视角不显示模型。
 
 ## 测试
 
@@ -33,26 +30,27 @@ python -m http.server 8000
 npm test
 ```
 
-纯函数（跑道坐标 / 碰撞 / 赛道分段生成）的单元测试。
+纯函数单测（跑道坐标 / 朝向与坐标变换 / AABB 碰撞 / 段生成）。
 
 ## 后续扩展点
 
-- 角色是程序化生成的（`src/player.js`），整块可替换成导入的 `.glb/.gltf`。
-- 想加转弯、道具、音效，见 `docs/superpowers/specs` 设计文档的「后续可扩展」。
+角色程序化生成（`src/player.js`），可整块换成导入的 .glb；坡道 / 滑索 / 道具 / 音效见设计文档 `docs/superpowers/specs`。
 
 ## 目录
 
 ```
-index.html        页面骨架 + DOM UI + Three.js importmap
+index.html        页面骨架 + DOM UI + Three.js importmap(含 addons)
 src/
-  main.js         装配各模块
-  scene.js        渲染环境（renderer/scene/camera/灯光/雾）
-  player.js       程序化角色 + 跑/跳/滑动画 + 换脸
-  world.js        赛道滚动 + 障碍/金币程序化生成与回收
-  input.js        键盘 + 触摸滑动
-  hud.js          DOM UI 控制
-  faceEditor.js   上传图片 → 贴到脸上 + localStorage 持久化
-  game.js         状态机 + 主循环 + 碰撞 + 计分
-  util.js         纯函数：跑道坐标 / AABB 碰撞 / 分段生成
+  main.js         装配各模块（?test=1 跳过障碍并暴露只读调试句柄,仅供无头验证）
+  scene.js        渲染环境 + UnrealBloom 泛光后处理(失败回退)
+  player.js       程序化角色(横向偏移+本地碰撞盒+前后双面脸+跑/跳/滑)
+  track.js        段/路径/90°转弯/封墙/障碍/金币/神庙装饰 的生成与回收
+  camera.js       相机 rig：第一/三人称 + 缓动跟随 + 撞击抖动
+  effects.js      金币粒子 + 脚下软阴影
+  input.js        键盘 + 触摸滑动 + 视角键(V)
+  hud.js          DOM UI：分数/转向提示/视角按钮/金币飘字
+  faceEditor.js   上传图片 → 贴脸 + localStorage 持久化
+  game.js         状态机 + 主循环 + 子步碰撞 + 转弯分派 + 计分
+  util.js         纯函数：跑道/朝向/坐标变换/AABB/段生成
 tests/            纯函数单元测试
 ```
