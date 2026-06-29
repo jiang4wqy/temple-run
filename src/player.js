@@ -99,6 +99,7 @@ export function createPlayer(scene) {
   }
 
   function setFaceTexture(tex) {
+    if (faceMat.map) faceMat.map.dispose(); // 释放旧贴图,避免反复换脸时显存泄漏
     faceMat.map = tex; faceMat.needsUpdate = true;
   }
 

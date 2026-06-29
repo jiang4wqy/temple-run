@@ -32,14 +32,18 @@ export function createGame({ scene3d, player, world, hud }) {
     if (state === 'playing') {
       speed = Math.min(40, 16 + distance * 0.01);
       distance += speed * dt;
-      world.update(dt, speed);
-      player.update(dt);
-
-      const pbox = player.getBox();
-      for (const c of world.getColliders()) {
-        if (!aabbIntersect(pbox, c.box)) continue;
-        if (c.type === 'coin') { coins += 1; score += 10; world.collect(c); hud.setCoins(coins); }
-        else { over(); break; }
+      // 按位移分子步推进 + 每子步检测碰撞,避免高速/卡顿帧下穿过障碍或漏吃金币
+      const steps = Math.min(5, Math.max(1, Math.ceil((speed * dt) / 0.4)));
+      const subDt = dt / steps;
+      for (let s = 0; s < steps && state === 'playing'; s++) {
+        world.update(subDt, speed);
+        player.update(subDt);
+        const pbox = player.getBox();
+        for (const c of world.getColliders()) {
+          if (!aabbIntersect(pbox, c.box)) continue;
+          if (c.type === 'coin') { coins += 1; score += 10; world.collect(c); hud.setCoins(coins); }
+          else { over(); break; }
+        }
       }
       score += speed * dt * 0.1;
       hud.setScore(Math.floor(score));
