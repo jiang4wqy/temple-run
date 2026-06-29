@@ -1,10 +1,10 @@
 import { createScene } from './scene.js';
+import * as THREE from 'three';
 
 const canvas = document.getElementById('game');
 const { renderer, scene, camera } = createScene(canvas);
 
 // 临时占位地面,确认渲染通路正常(Task 4 会被真正的 world 取代)。
-import * as THREE from 'three';
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(8, 200),
   new THREE.MeshStandardMaterial({ color: 0xc9a06a }),
