@@ -1,25 +1,27 @@
 import { createScene } from './scene.js';
 import { createPlayer } from './player.js';
 import { createWorld } from './world.js';
+import { createGame } from './game.js';
+import { createInput } from './input.js';
+import { createHud } from './hud.js';
 
 const canvas = document.getElementById('game');
-const { renderer, scene, camera } = createScene(canvas);
-const player = createPlayer(scene);
-const world = createWorld(scene);
 
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'ArrowLeft') player.moveLeft();
-  if (e.code === 'ArrowRight') player.moveRight();
-  if (e.code === 'ArrowUp' || e.code === 'Space') player.jump();
-  if (e.code === 'ArrowDown') player.slide();
-});
+if (!window.WebGLRenderingContext) {
+  document.getElementById('nowebgl').style.display = 'flex';
+} else {
+  const scene3d = createScene(canvas);
+  const player = createPlayer(scene3d.scene);
+  const world = createWorld(scene3d.scene);
+  const hud = createHud();
+  const game = createGame({ scene3d, player, world, hud });
 
-let last = performance.now();
-function loop(t) {
-  requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (t - last) / 1000); last = t;
-  world.update(dt, 18);
-  player.update(dt);
-  renderer.render(scene, camera);
+  const handlers = game.input();
+  createInput(handlers);
+  hud.onControl(handlers);
+  hud.onStart(() => game.start());
+  hud.onRestart(() => game.start());
+
+  hud.showMenu();
+  game.startLoop();
 }
-requestAnimationFrame(loop);
