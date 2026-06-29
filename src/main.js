@@ -3,6 +3,7 @@ import { createPlayer } from './player.js';
 import { createTrack } from './track.js';
 import { createCameraRig } from './camera.js';
 import { createEffects } from './effects.js';
+import { createAudio } from './audio.js';
 import { createGame } from './game.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
@@ -21,8 +22,9 @@ if (!window.WebGLRenderingContext) {
   const camera = createCameraRig(scene3d.camera);
   const effects = createEffects(scene3d.scene);
   effects.attachShadow(player.getGroup());
+  const audio = createAudio();
   const hud = createHud();
-  const game = createGame({ scene3d, player, track, camera, hud, effects });
+  const game = createGame({ scene3d, player, track, camera, hud, effects, audio });
 
   const faceEditor = createFaceEditor((tex) => player.setFaceTexture(tex));
   faceEditor.loadFromStorage();
@@ -33,11 +35,12 @@ if (!window.WebGLRenderingContext) {
   hud.onStart(() => game.start());
   hud.onRestart(() => game.start());
   hud.onToggleView(() => handlers.toggleView());
+  hud.onToggleMute(() => handlers.toggleMute());
   hud.onUploadFace((file) => faceEditor.handleFile(file));
+  hud.setMuteIcon(audio.isMuted());
 
   hud.showMenu();
   game.startLoop();
 
-  // 测试期(?test=1)暴露只读句柄,供无头脚本读取转弯状态;正常运行不暴露
-  if (testMode) window.__templeRun = { game, track, player };
+  if (testMode) window.__templeRun = { game, track, player, audio };
 }

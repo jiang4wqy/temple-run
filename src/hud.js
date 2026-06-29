@@ -29,6 +29,8 @@ export function createHud() {
   const onStart = (cb) => $('startBtn').addEventListener('click', cb);
   const onRestart = (cb) => $('restartBtn').addEventListener('click', cb);
   const onToggleView = (cb) => $('btnView').addEventListener('click', cb);
+  const onToggleMute = (cb) => $('btnMute').addEventListener('click', cb);
+  const setMuteIcon = (muted) => { const b = $('btnMute'); if (b) b.textContent = muted ? '🔇' : '🔊'; };
   const onUploadFace = (cb) => {
     for (const id of ['uploadBtn', 'uploadBtn2']) $(id).addEventListener('click', () => el.file.click());
     el.file.addEventListener('change', (e) => { if (e.target.files[0]) cb(e.target.files[0]); e.target.value = ''; });
@@ -40,5 +42,5 @@ export function createHud() {
     $('btnSlide').addEventListener('click', h.slide);
   };
 
-  return { setScore, setCoins, setDistance, setBest, showMenu, showPlaying, showGameOver, showTurnPrompt, popCoin, tick, onStart, onRestart, onToggleView, onUploadFace, onControl };
+  return { setScore, setCoins, setDistance, setBest, showMenu, showPlaying, showGameOver, showTurnPrompt, popCoin, tick, onStart, onRestart, onToggleView, onUploadFace, onControl, onToggleMute, setMuteIcon };
 }

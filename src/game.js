@@ -2,7 +2,7 @@ import { aabbIntersect, worldHalfExtents, yawForDir } from './util.js';
 
 const BEST_KEY = 'templeRun.best';
 
-export function createGame({ scene3d, player, track, camera, hud, effects }) {
+export function createGame({ scene3d, player, track, camera, hud, effects, audio }) {
   let state = 'menu';
   let score = 0, coins = 0, distance = 0, speed = 16, last = 0;
   let viewMode = 'third';
@@ -17,6 +17,7 @@ export function createGame({ scene3d, player, track, camera, hud, effects }) {
     player.reset(); track.reset(); player.setVisible(true);
     hud.setScore(0); hud.setCoins(0); hud.setDistance(0);
     hud.showPlaying();
+    audio.unlock(); audio.startBgm();
   }
 
   function over() {
@@ -26,6 +27,7 @@ export function createGame({ scene3d, player, track, camera, hud, effects }) {
     hud.setBest(best);
     hud.showGameOver(final, coins);
     camera.shake(0.8);
+    audio.sfx('crash');
   }
 
   function placePlayer() {
@@ -54,8 +56,8 @@ export function createGame({ scene3d, player, track, camera, hud, effects }) {
           if (!aabbIntersect(box, c.box)) continue;
           if (c.type === 'coin') {
             coins += 1; score += 10; track.collect(c); hud.setCoins(coins); hud.popCoin();
-            effects.coinPickup(c.box.minX, 1.2, c.box.minZ);
-          } else { over(); break; } // 障碍 或 封墙(漏转)
+            effects.coinPickup(c.box.minX, 1.2, c.box.minZ); audio.sfx('coin');
+          } else { over(); break; }
         }
       }
       score += speed * dt * 0.1;
@@ -63,7 +65,7 @@ export function createGame({ scene3d, player, track, camera, hud, effects }) {
       hud.setDistance(Math.floor(distance));
       hud.showTurnPrompt(track.getTurnPrompt());
     } else {
-      placePlayer(); // 菜单/结束也摆好玩家(看脸)
+      placePlayer();
     }
     const wc = track.worldCenter(player.getLateralOffset());
     camera.update(dt, wc, wc.dir, viewMode);
@@ -79,11 +81,22 @@ export function createGame({ scene3d, player, track, camera, hud, effects }) {
 
   function input() {
     return {
-      left: () => { if (state !== 'playing') return; const st = track.getTurnState(); if (st.inZone && st.dir === 'left') { if (track.turn('left')) player.centerLane(); } else player.moveLeft(); },
-      right: () => { if (state !== 'playing') return; const st = track.getTurnState(); if (st.inZone && st.dir === 'right') { if (track.turn('right')) player.centerLane(); } else player.moveRight(); },
-      jump: () => { if (state === 'playing') player.jump(); },
-      slide: () => { if (state === 'playing') player.slide(); },
+      left: () => {
+        if (state !== 'playing') return;
+        const st = track.getTurnState();
+        if (st.inZone && st.dir === 'left') { if (track.turn('left')) { player.centerLane(); audio.sfx('turn'); } }
+        else player.moveLeft();
+      },
+      right: () => {
+        if (state !== 'playing') return;
+        const st = track.getTurnState();
+        if (st.inZone && st.dir === 'right') { if (track.turn('right')) { player.centerLane(); audio.sfx('turn'); } }
+        else player.moveRight();
+      },
+      jump: () => { if (state === 'playing') { player.jump(); audio.sfx('jump'); } },
+      slide: () => { if (state === 'playing') { player.slide(); audio.sfx('slide'); } },
       toggleView,
+      toggleMute: () => { audio.unlock(); const m = audio.toggleMute(); hud.setMuteIcon(m); },
     };
   }
 

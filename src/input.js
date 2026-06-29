@@ -6,6 +6,7 @@ export function createInput(handlers) {
       case 'ArrowUp': case 'KeyW': case 'Space': handlers.jump(); break;
       case 'ArrowDown': case 'KeyS': handlers.slide(); break;
       case 'KeyV': handlers.toggleView(); break;
+      case 'KeyM': handlers.toggleMute(); break;
       default: return;
     }
     e.preventDefault();
