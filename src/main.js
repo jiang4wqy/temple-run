@@ -1,6 +1,8 @@
 import { createScene } from './scene.js';
 import { createPlayer } from './player.js';
-import { createWorld } from './world.js';
+import { createTrack } from './track.js';
+import { createCameraRig } from './camera.js';
+import { createEffects } from './effects.js';
 import { createGame } from './game.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
@@ -13,9 +15,12 @@ if (!window.WebGLRenderingContext) {
 } else {
   const scene3d = createScene(canvas);
   const player = createPlayer(scene3d.scene);
-  const world = createWorld(scene3d.scene);
+  const track = createTrack(scene3d.scene);
+  const camera = createCameraRig(scene3d.camera);
+  const effects = createEffects(scene3d.scene);
+  effects.attachShadow(player.getGroup());
   const hud = createHud();
-  const game = createGame({ scene3d, player, world, hud });
+  const game = createGame({ scene3d, player, track, camera, hud, effects });
 
   const faceEditor = createFaceEditor((tex) => player.setFaceTexture(tex));
   faceEditor.loadFromStorage();
@@ -25,6 +30,7 @@ if (!window.WebGLRenderingContext) {
   hud.onControl(handlers);
   hud.onStart(() => game.start());
   hud.onRestart(() => game.start());
+  hud.onToggleView(() => handlers.toggleView());
   hud.onUploadFace((file) => faceEditor.handleFile(file));
 
   hud.showMenu();
