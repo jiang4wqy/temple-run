@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>神庙逃亡 Lite</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #87b9e8;
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif; user-select: none; }
+  #game { display: block; width: 100vw; height: 100vh; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; color: #fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .panel { background: rgba(20,16,10,.7); padding: 28px 36px; border-radius: 16px;
+    text-align: center; backdrop-filter: blur(4px); }
+  h1 { font-size: 40px; margin-bottom: 8px; letter-spacing: 2px; }
+  button { font: inherit; font-size: 20px; padding: 10px 22px; margin: 6px;
+    border: none; border-radius: 10px; background: #e0a020; color: #1a1208;
+    cursor: pointer; font-weight: 700; }
+  button:active { transform: translateY(1px); }
+  .ghost { background: rgba(255,255,255,.18); color: #fff; }
+  #hud { position: fixed; top: 12px; left: 0; right: 0; display: none;
+    justify-content: center; gap: 22px; font-size: 20px; font-weight: 700;
+    color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.6); pointer-events: none; }
+  #controls { position: fixed; bottom: 18px; left: 0; right: 0; display: none;
+    justify-content: center; gap: 14px; }
+  #controls button { width: 64px; height: 64px; font-size: 26px; border-radius: 50%;
+    background: rgba(255,255,255,.22); color: #fff; }
+  .hint { font-size: 14px; opacity: .85; margin-top: 6px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <span>分数 <b id="score">0</b></span>
+    <span>金币 <b id="coins">0</b></span>
+    <span>距离 <b id="distance">0</b></span>
+    <span>最高 <b id="best">0</b></span>
+  </div>
+
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <h1>神庙逃亡 Lite</h1>
+      <p>左右切道 · 上跳 · 下滑,别撞上障碍!</p>
+      <div>
+        <button id="startBtn">开始</button>
+        <button id="uploadBtn" class="ghost">上传我的脸</button>
+      </div>
+      <p class="hint">键盘 ←→ / A D 切道,↑/W/空格 跳,↓/S 滑;手机可滑动或用底部按钮。</p>
+      <p class="hint">历史最高:<b id="bestMenu">0</b></p>
+    </div>
+  </div>
+
+  <div id="gameover" class="overlay" style="display:none">
+    <div class="panel">
+      <h1>游戏结束</h1>
+      <p>本局分数 <b id="finalScore">0</b> · 金币 <b id="finalCoins">0</b></p>
+      <div>
+        <button id="restartBtn">再来一局</button>
+        <button id="uploadBtn2" class="ghost">换张脸</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="nowebgl" class="overlay" style="display:none">
+    <div class="panel"><h1>无法运行</h1><p>你的浏览器不支持 WebGL。</p></div>
+  </div>
+
+  <div id="controls">
+    <button id="btnLeft">◀</button>
+    <button id="btnJump">▲</button>
+    <button id="btnSlide">▼</button>
+    <button id="btnRight">▶</button>
+  </div>
+
+  <input id="faceInput" type="file" accept="image/*" style="display:none" />
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
