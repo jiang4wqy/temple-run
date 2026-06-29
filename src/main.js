@@ -13,9 +13,11 @@ const canvas = document.getElementById('game');
 if (!window.WebGLRenderingContext) {
   document.getElementById('nowebgl').style.display = 'flex';
 } else {
+  const params = new URLSearchParams(location.search);
+  const testMode = params.get('test') === '1';
   const scene3d = createScene(canvas);
   const player = createPlayer(scene3d.scene);
-  const track = createTrack(scene3d.scene);
+  const track = createTrack(scene3d.scene, { noItems: testMode });
   const camera = createCameraRig(scene3d.camera);
   const effects = createEffects(scene3d.scene);
   effects.attachShadow(player.getGroup());
@@ -35,4 +37,7 @@ if (!window.WebGLRenderingContext) {
 
   hud.showMenu();
   game.startLoop();
+
+  // 测试期(?test=1)暴露只读句柄,供无头脚本读取转弯状态;正常运行不暴露
+  if (testMode) window.__templeRun = { game, track, player };
 }

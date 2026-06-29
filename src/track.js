@@ -6,7 +6,8 @@ import {
 
 const CORRIDOR_HALF = LANE_WIDTH * 1.5 + 1; // 4
 
-export function createTrack(scene) {
+export function createTrack(scene, opts = {}) {
+  const noItems = !!opts.noItems; // 测试期跳过障碍/金币(保留转弯/封墙/装饰)
   // 共享几何/材质
   const groundTex = makeGroundTexture();
   const groundMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 });
@@ -59,7 +60,7 @@ export function createTrack(scene) {
     }
 
     const items = [];
-    for (const it of data.items) {
+    for (const it of (noItems ? [] : data.items)) {
       const made = makeItemMesh(it.type);
       const w = localToWorld(start, dir, it.fwd, it.lane * LANE_WIDTH);
       made.mesh.position.set(w.x, made.y, w.z);
