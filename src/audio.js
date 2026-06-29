@@ -1,7 +1,7 @@
 const MUTE_KEY = 'templeRun.muted';
 const noop = () => {};
 const SILENT = {
-  unlock: noop, sfx: noop, startBgm: noop, stopBgm: noop,
+  unlock: noop, sfx: noop, startBgm: noop,
   toggleMute: () => true, setMuted: noop, isMuted: () => true,
 };
 
@@ -81,7 +81,7 @@ export function createAudio() {
     } catch (e) {}
   }
   function startBgm() { if (bgmTimer) return; unlock(); bgmTick(); bgmTimer = setInterval(bgmTick, 480); }
-  function stopBgm() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+  // BGM 持续循环(贯穿菜单/游戏/结束,符合设计);静音由 master 增益统一控制
 
   function setMuted(b) {
     muted = !!b;
@@ -91,5 +91,5 @@ export function createAudio() {
   function toggleMute() { setMuted(!muted); return muted; }
   function isMuted() { return muted; }
 
-  return { unlock, sfx, startBgm, stopBgm, toggleMute, setMuted, isMuted };
+  return { unlock, sfx, startBgm, toggleMute, setMuted, isMuted };
 }

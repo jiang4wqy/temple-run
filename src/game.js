@@ -93,8 +93,8 @@ export function createGame({ scene3d, player, track, camera, hud, effects, audio
         if (st.inZone && st.dir === 'right') { if (track.turn('right')) { player.centerLane(); audio.sfx('turn'); } }
         else player.moveRight();
       },
-      jump: () => { if (state === 'playing') { player.jump(); audio.sfx('jump'); } },
-      slide: () => { if (state === 'playing') { player.slide(); audio.sfx('slide'); } },
+      jump: () => { if (state === 'playing' && player.jump()) audio.sfx('jump'); },
+      slide: () => { if (state === 'playing' && player.slide()) audio.sfx('slide'); },
       toggleView,
       toggleMute: () => { audio.unlock(); const m = audio.toggleMute(); hud.setMuteIcon(m); },
     };

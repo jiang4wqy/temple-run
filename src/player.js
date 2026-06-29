@@ -56,8 +56,8 @@ export function createPlayer(scene) {
   function moveLeft() { targetLat = Math.max(-LANE_WIDTH, targetLat - LANE_WIDTH); }
   function moveRight() { targetLat = Math.min(LANE_WIDTH, targetLat + LANE_WIDTH); }
   function centerLane() { targetLat = 0; }
-  function jump() { if (!airborne && !sliding) { vy = 11; airborne = true; } }
-  function slide() { if (!airborne && !sliding) { sliding = true; slideTimer = 0.6; } }
+  function jump() { if (!airborne && !sliding) { vy = 11; airborne = true; return true; } return false; }
+  function slide() { if (!airborne && !sliding) { sliding = true; slideTimer = 0.6; return true; } return false; }
   function reset() {
     targetLat = 0; lat = 0; jumpY = 0; vy = 0;
     airborne = false; sliding = false; slideTimer = 0; phase = 0;
