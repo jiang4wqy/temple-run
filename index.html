@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>神庙逃亡 Lite</title>
+<link rel="icon" href="data:," />
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #87b9e8;
@@ -28,6 +29,8 @@
   #controls button { width: 64px; height: 64px; font-size: 26px; border-radius: 50%;
     background: rgba(255,255,255,.22); color: #fff; }
   .hint { font-size: 14px; opacity: .85; margin-top: 6px; }
+  /* 把菜单/结束面板上移,让下方的角色(尤其是脸)露出来 */
+  #menu, #gameover { justify-content: flex-start; padding-top: 5vh; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
