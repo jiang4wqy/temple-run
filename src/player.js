@@ -53,7 +53,7 @@ export function createPlayer(scene) {
   // 脸贴图：放在头部 +Z 面（朝相机），默认 transparent 关掉以免被当透明排序。
   const faceMat = new THREE.MeshBasicMaterial({ map: makeDefaultFaceTexture() });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), faceMat);
-  face.position.set(0, 2.5, 0.41); group.add(face);
+  face.position.set(0, 2.5, 0.45); group.add(face);
 
   let targetLane = 0, currentX = 0, jumpY = 0, vy = 0;
   let airborne = false, sliding = false, slideTimer = 0, phase = 0;
