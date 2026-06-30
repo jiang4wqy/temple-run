@@ -58,7 +58,7 @@ export function generateChunk(index) {
 
 // ---- v2: 朝向 / 段 / 坐标变换 ----
 export const SEG_LEN = 60;
-export const TURN_ZONE = 14;
+export const TURN_ZONE = 18;
 export const SPAWN_AHEAD = 4;
 export const RECYCLE_BEHIND = 2;
 
@@ -108,6 +108,14 @@ export function generateSegment(index) {
     for (const lane of lanes.slice(0, blockCount)) items.push({ type: rng() < 0.5 ? 'jump' : 'slide', lane, fwd });
     const free = lanes.slice(blockCount);
     if (free.length && rng() < 0.8) { const lane = free[Math.floor(rng() * free.length)]; for (let k = 0; k < 3; k++) items.push({ type: 'coin', lane, fwd: fwd - 2 + k }); }
+  }
+  // 偶尔在空间内刷一个道具(非转弯区)
+  if (rng() < 0.25) {
+    const subs = ['shield', 'magnet', 'double'];
+    const sub = subs[Math.floor(rng() * subs.length)];
+    const lane = [-1, 0, 1][Math.floor(rng() * 3)];
+    const pfwd = 12 + Math.floor(rng() * Math.max(1, limit - 12));
+    items.push({ type: 'power', sub, lane, fwd: pfwd });
   }
   return { index, turn, items };
 }

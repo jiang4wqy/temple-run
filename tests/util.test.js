@@ -122,11 +122,37 @@ test('generated items are valid and turn segments keep the turn zone clear', () 
       assert.ok([-1, 0, 1].includes(it.lane));
       assert.ok(it.fwd >= 0 && it.fwd < SEG_LEN);
       assert.ok(it.fwd <= limit, `seg ${i} item fwd ${it.fwd} > ${limit}`);
-      assert.ok(['jump', 'slide', 'coin'].includes(it.type));
-      if (it.type !== 'coin') {
+      assert.ok(['jump', 'slide', 'coin', 'power'].includes(it.type));
+      if (it.type !== 'coin' && it.type !== 'power') {
         const s = byF.get(it.fwd) || new Set(); s.add(it.lane); byF.set(it.fwd, s);
       }
     }
     for (const [, lanes] of byF) assert.ok(lanes.size < 3, `seg ${i} blocks all lanes`);
   }
+});
+
+test('TURN_ZONE is 18', () => {
+  assert.equal(TURN_ZONE, 18);
+});
+
+test('generateSegment can spawn power-ups with valid sub/lane/fwd', () => {
+  let found = 0;
+  for (let i = 2; i < 200; i++) {
+    const seg = generateSegment(i);
+    const limit = seg.turn === 'straight' ? SEG_LEN - 4 : SEG_LEN - TURN_ZONE - 4;
+    for (const it of seg.items) {
+      if (it.type !== 'power') continue;
+      found++;
+      assert.ok(['shield', 'magnet', 'double'].includes(it.sub), `bad sub ${it.sub}`);
+      assert.ok([-1, 0, 1].includes(it.lane));
+      assert.ok(it.fwd >= 0 && it.fwd <= limit, `power fwd ${it.fwd} > ${limit}`);
+    }
+  }
+  assert.ok(found > 5, `expected several power-ups across 198 segments, got ${found}`);
+});
+
+test('generateSegment power spawn is deterministic', () => {
+  const a = JSON.stringify(generateSegment(15));
+  const b = JSON.stringify(generateSegment(15));
+  assert.equal(a, b);
 });
