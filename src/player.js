@@ -55,7 +55,7 @@ export function createPlayer(scene) {
 
   function moveLeft() { targetLat = Math.max(-LANE_WIDTH, targetLat - LANE_WIDTH); }
   function moveRight() { targetLat = Math.min(LANE_WIDTH, targetLat + LANE_WIDTH); }
-  function centerLane() { targetLat = 0; }
+  function centerLane() { targetLat = 0; lat = 0; } // 转弯时立即归中:避免残留横向偏移把人物卡进旧封墙
   function jump() { if (!airborne && !sliding) { vy = 11; airborne = true; return true; } return false; }
   function slide() { if (!airborne && !sliding) { sliding = true; slideTimer = 0.6; return true; } return false; }
   function reset() {
