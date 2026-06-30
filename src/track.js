@@ -63,12 +63,12 @@ export function createTrack(scene, opts = {}) {
 
     const items = [];
     for (const it of (noItems ? [] : data.items)) {
-      const made = makeItemMesh(it.type);
+      const made = makeItemMesh(it.type, it.sub);
       const w = localToWorld(start, dir, it.fwd, it.lane * LANE_WIDTH);
       made.mesh.position.set(w.x, made.y, w.z);
       made.mesh.rotation.y = yaw;
       group.add(made.mesh);
-      items.push({ type: it.type, dir, cx: w.x, cz: w.z, yCenter: made.yCenter, half: made.half, mesh: made.mesh });
+      items.push({ type: it.type, sub: it.sub, dir, cx: w.x, cz: w.z, yCenter: made.yCenter, half: made.half, mesh: made.mesh });
     }
 
     // 转弯段:末端封墙 + 路口火把
@@ -125,7 +125,7 @@ export function createTrack(scene, opts = {}) {
   }
   function getTurnPrompt() {
     const seg = curSeg();
-    if (seg.turn !== 'straight' && distAlong >= SEG_LEN - TURN_ZONE - 8) return seg.turn;
+    if (seg.turn !== 'straight' && distAlong >= SEG_LEN - TURN_ZONE - 12) return seg.turn;
     return null;
   }
 
@@ -148,7 +148,7 @@ export function createTrack(scene, opts = {}) {
       for (const it of rec.items) {
         const he = worldHalfExtents(it.dir, it.half.along, it.half.lat);
         out.push({
-          type: it.type, ref: it,
+          type: it.type, sub: it.sub, ref: it,
           box: makeBox(it.cx, it.cz, it.yCenter - it.half.y, it.yCenter + it.half.y, he.hx, he.hz),
         });
       }
@@ -172,11 +172,27 @@ export function createTrack(scene, opts = {}) {
     ensureAhead();
   }
 
+  function magnet(px, pz, dt) {
+    const R2 = 49; // 7^2
+    for (const [, rec] of segMap) {
+      for (const it of rec.items) {
+        if (it.type !== 'coin') continue;
+        const dx = px - it.cx, dz = pz - it.cz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > R2) continue;
+        const d = Math.sqrt(d2) || 1;
+        const step = Math.min(d, 14 * dt);
+        it.cx += (dx / d) * step; it.cz += (dz / d) * step;
+        it.mesh.position.x = it.cx; it.mesh.position.z = it.cz;
+      }
+    }
+  }
+
   reset();
-  return { advance, turn, getTurnState, getTurnPrompt, worldCenter, getColliders, collect, reset };
+  return { advance, turn, getTurnState, getTurnPrompt, worldCenter, getColliders, collect, reset, magnet };
 }
 
-function makeItemMesh(type) {
+function makeItemMesh(type, sub) {
   if (type === 'jump') {
     return { mesh: new THREE.Mesh(JUMP_GEO(), JUMP_MAT()), y: 0.5, yCenter: 0.5, half: { along: 0.4, lat: 0.8, y: 0.5 } };
   }
@@ -186,6 +202,9 @@ function makeItemMesh(type) {
     const p1 = new THREE.Mesh(POST_GEO(), BAR_MAT()); p1.position.set(-0.85, 1.05, 0); g.add(p1);
     const p2 = new THREE.Mesh(POST_GEO(), BAR_MAT()); p2.position.set(0.85, 1.05, 0); g.add(p2);
     return { mesh: g, y: 0, yCenter: 2.2, half: { along: 0.4, lat: 0.95, y: 0.4 } };
+  }
+  if (type === 'power') {
+    return { mesh: new THREE.Mesh(POWER_GEO(), POWER_MAT(sub)), y: 1.3, yCenter: 1.3, half: { along: 0.5, lat: 0.5, y: 0.5 } };
   }
   const coin = new THREE.Mesh(COIN_GEO(), COIN_MAT()); coin.rotation.x = Math.PI / 2;
   return { mesh: coin, y: 1.2, yCenter: 1.2, half: { along: 0.35, lat: 0.35, y: 0.35 } };
@@ -213,3 +232,9 @@ function POST_GEO() { return once('pg', () => new THREE.BoxGeometry(0.2, 1.7, 0.
 function BAR_MAT() { return once('bm', () => new THREE.MeshStandardMaterial({ color: 0x556677, roughness: 0.7 })); }
 function COIN_GEO() { return once('cg', () => new THREE.CylinderGeometry(0.35, 0.35, 0.1, 18)); }
 function COIN_MAT() { return once('cm', () => new THREE.MeshStandardMaterial({ color: 0xffcc33, metalness: 0.6, roughness: 0.3, emissive: 0xffaa00, emissiveIntensity: 1.1 })); }
+function POWER_GEO() { return once('powg', () => new THREE.OctahedronGeometry(0.5)); }
+function POWER_MAT(sub) {
+  const colors = { shield: 0x3aa0ff, magnet: 0xff4466, double: 0xffcc33 };
+  const c = colors[sub] || 0xffffff;
+  return once('powm_' + sub, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4, roughness: 0.4 }));
+}
