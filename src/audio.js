@@ -58,6 +58,7 @@ export function createAudio() {
         case 'slide': tone({ type: 'triangle', f0: 440, f1: 150, dur: 0.16, gain: 0.24 }); break;
         case 'turn': noise({ dur: 0.18, gain: 0.22, type: 'bandpass', freq: 1200, q: 0.7 }); break;
         case 'crash': tone({ type: 'sawtooth', f0: 160, f1: 55, dur: 0.35, gain: 0.33 }); noise({ dur: 0.3, gain: 0.22, type: 'lowpass', freq: 400 }); break;
+        case 'power': tone({ type: 'square', f0: 520, f1: 1100, dur: 0.2, gain: 0.22 }); break;
         default: break;
       }
     } catch (e) {}
