@@ -109,12 +109,14 @@ export function generateSegment(index) {
     const free = lanes.slice(blockCount);
     if (free.length && rng() < 0.8) { const lane = free[Math.floor(rng() * free.length)]; for (let k = 0; k < 3; k++) items.push({ type: 'coin', lane, fwd: fwd - 2 + k }); }
   }
-  // 偶尔在空间内刷一个道具(非转弯区)
+  // 偶尔刷一个道具,放在障碍行之间的"槽位"(5,15,25,...),避免与障碍/金币同位导致"吃道具即死"
   if (rng() < 0.25) {
     const subs = ['shield', 'magnet', 'double'];
     const sub = subs[Math.floor(rng() * subs.length)];
     const lane = [-1, 0, 1][Math.floor(rng() * 3)];
-    const pfwd = 12 + Math.floor(rng() * Math.max(1, limit - 12));
+    const slots = [];
+    for (let f = 5; f <= limit; f += 10) slots.push(f);
+    const pfwd = slots[Math.floor(rng() * slots.length)];
     items.push({ type: 'power', sub, lane, fwd: pfwd });
   }
   return { index, turn, items };

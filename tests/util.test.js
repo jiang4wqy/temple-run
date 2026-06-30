@@ -156,3 +156,18 @@ test('generateSegment power spawn is deterministic', () => {
   const b = JSON.stringify(generateSegment(15));
   assert.equal(a, b);
 });
+
+test('power-ups never share a lane+fwd with an obstacle/coin (no death-on-pickup)', () => {
+  for (let i = 2; i < 300; i++) {
+    const items = generateSegment(i).items;
+    for (const p of items) {
+      if (p.type !== 'power') continue;
+      for (const o of items) {
+        if (o === p || o.type === 'power') continue;
+        if (o.lane === p.lane) {
+          assert.ok(Math.abs(o.fwd - p.fwd) >= 1.5, `seg ${i}: power overlaps ${o.type} at lane ${p.lane}, fwd ${p.fwd} vs ${o.fwd}`);
+        }
+      }
+    }
+  }
+});
