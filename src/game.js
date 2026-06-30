@@ -2,10 +2,11 @@ import { aabbIntersect, worldHalfExtents, yawForDir } from './util.js';
 
 const BEST_KEY = 'templeRun.best';
 
-export function createGame({ scene3d, player, track, camera, hud, effects, audio }) {
+export function createGame({ scene3d, player, track, camera, hud, effects, audio, powerups }) {
   let state = 'menu';
   let score = 0, coins = 0, distance = 0, speed = 16, last = 0;
   let viewMode = 'third';
+  let pendingTurn = null;
 
   let best = 0;
   try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { best = 0; }
@@ -13,9 +14,9 @@ export function createGame({ scene3d, player, track, camera, hud, effects, audio
 
   function start() {
     state = 'playing';
-    score = 0; coins = 0; distance = 0; speed = 16; viewMode = 'third';
-    player.reset(); track.reset(); player.setVisible(true);
-    hud.setScore(0); hud.setCoins(0); hud.setDistance(0);
+    score = 0; coins = 0; distance = 0; speed = 16; viewMode = 'third'; pendingTurn = null;
+    player.reset(); track.reset(); powerups.reset(); player.setVisible(true);
+    hud.setScore(0); hud.setCoins(0); hud.setDistance(0); hud.setPowerups([]);
     hud.showPlaying();
     audio.unlock(); audio.startBgm();
   }
@@ -40,6 +41,17 @@ export function createGame({ scene3d, player, track, camera, hud, effects, audio
     return { wc, box };
   }
 
+  function tryBufferedTurn() {
+    if (!pendingTurn) return;
+    const ts = track.getTurnState();
+    if (ts.inZone && ts.dir === pendingTurn) {
+      if (track.turn(pendingTurn)) { player.centerLane(); audio.sfx('turn'); }
+      pendingTurn = null;
+    } else if (track.getTurnPrompt() !== pendingTurn) {
+      pendingTurn = null;
+    }
+  }
+
   function loop(t) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
@@ -51,19 +63,38 @@ export function createGame({ scene3d, player, track, camera, hud, effects, audio
       for (let s = 0; s < steps && state === 'playing'; s++) {
         track.advance(speed * subDt);
         player.update(subDt);
+        tryBufferedTurn();
         const { box } = placePlayer();
         for (const c of track.getColliders()) {
           if (!aabbIntersect(box, c.box)) continue;
           if (c.type === 'coin') {
-            coins += 1; score += 10; track.collect(c); hud.setCoins(coins); hud.popCoin();
+            coins += 1; score += powerups.isDouble() ? 20 : 10;
+            track.collect(c); hud.setCoins(coins); hud.popCoin();
             effects.coinPickup(c.box.minX, 1.2, c.box.minZ); audio.sfx('coin');
-          } else { over(); break; }
+          } else if (c.type === 'power') {
+            powerups.activate(c.sub); track.collect(c);
+            effects.coinPickup(c.box.minX, 1.3, c.box.minZ); audio.sfx('power');
+          } else { // 'jump' | 'slide' | 'wall' —— 致命,除非无敌/护盾
+            if (powerups.invincible()) continue;
+            if (powerups.hasShield()) {
+              powerups.consumeShield(); audio.sfx('power');
+              if (c.type === 'wall') {
+                const ts = track.getTurnState();
+                if (ts.inZone) { track.turn(ts.dir); player.centerLane(); audio.sfx('turn'); }
+                else powerups.startInvincible(1.2);
+                break;
+              } else { powerups.startInvincible(1.2); }
+            } else { over(); break; }
+          }
         }
       }
+      if (powerups.isMagnet()) { const wm = track.worldCenter(player.getLateralOffset()); track.magnet(wm.x, wm.z, dt); }
+      powerups.update(dt);
       score += speed * dt * 0.1;
       hud.setScore(Math.floor(score));
       hud.setDistance(Math.floor(distance));
       hud.showTurnPrompt(track.getTurnPrompt());
+      hud.setPowerups(powerups.getActive());
     } else {
       placePlayer();
     }
@@ -83,14 +114,12 @@ export function createGame({ scene3d, player, track, camera, hud, effects, audio
     return {
       left: () => {
         if (state !== 'playing') return;
-        const st = track.getTurnState();
-        if (st.inZone && st.dir === 'left') { if (track.turn('left')) { player.centerLane(); audio.sfx('turn'); } }
+        if (track.getTurnPrompt() === 'left') pendingTurn = 'left';
         else player.moveLeft();
       },
       right: () => {
         if (state !== 'playing') return;
-        const st = track.getTurnState();
-        if (st.inZone && st.dir === 'right') { if (track.turn('right')) { player.centerLane(); audio.sfx('turn'); } }
+        if (track.getTurnPrompt() === 'right') pendingTurn = 'right';
         else player.moveRight();
       },
       jump: () => { if (state === 'playing' && player.jump()) audio.sfx('jump'); },

@@ -4,6 +4,7 @@ import { createTrack } from './track.js';
 import { createCameraRig } from './camera.js';
 import { createEffects } from './effects.js';
 import { createAudio } from './audio.js';
+import { createPowerups } from './powerups.js';
 import { createGame } from './game.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
@@ -23,8 +24,9 @@ if (!window.WebGLRenderingContext) {
   const effects = createEffects(scene3d.scene);
   effects.attachShadow(player.getGroup());
   const audio = createAudio();
+  const powerups = createPowerups();
   const hud = createHud();
-  const game = createGame({ scene3d, player, track, camera, hud, effects, audio });
+  const game = createGame({ scene3d, player, track, camera, hud, effects, audio, powerups });
 
   const faceEditor = createFaceEditor((tex) => player.setFaceTexture(tex));
   faceEditor.loadFromStorage();
@@ -42,5 +44,5 @@ if (!window.WebGLRenderingContext) {
   hud.showMenu();
   game.startLoop();
 
-  if (testMode) window.__templeRun = { game, track, player, audio };
+  if (testMode) window.__templeRun = { game, track, player, audio, powerups };
 }
